@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIスライド作成のエンジニアリング</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+/* 1. THE SETUP */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: #f4f5f7;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1fr;
+  margin: 0;
+  min-height: 100vh;
+  padding: 20px 0;
+  place-items: center;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+
+/* Slide Container Styles */
+.slide-container {
+  align-items: center;
+  background-color: #FFFFFF;
+  border-radius: 0;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  height: 720px;
+  justify-content: center;
+  overflow: hidden;
+  padding: 40px 60px;
+  position: relative;
+  width: 1280px;
+  transition: opacity 0.3s ease;
+}
+
+/* Header/Footer Simulation */
+.slide-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 10px;
+    background-color: #0052CC; /* Primary Color */
+    z-index: 10;
+}
+
+.slide-footer {
+    position: absolute;
+    bottom: 20px;
+    left: 60px;
+    right: 60px;
+    display: flex;
+    justify-content: space-between;
+    color: #666666;
+    font-size: 14px;
+    border-top: 1px solid #e0e0e0;
+    padding-top: 10px;
+}
+
+/* 2. TYPOGRAPHY */
+.slide-container h1,
+.slide-container h2,
+.slide-container h3,
+.slide-container h4 {
+  color: #333333;
+  margin: 0;
+}
+
+.slide-container p,
+.slide-container li {
+  color: #333333;
+  line-height: 1.6;
+}
+
+/* Title Slide Specifics */
+.title-layout h1 {
+    font-size: 64px;
+    font-weight: 700;
+    color: #333333;
+    margin-bottom: 24px;
+    letter-spacing: 0.05em;
+}
+
+.title-layout .subtitle {
+    font-size: 32px;
+    font-weight: 400;
+    color: #0052CC; /* Primary */
+    margin-bottom: 60px;
+}
+
+.title-layout .meta-info {
+    font-size: 20px;
+    color: #666666;
+    text-align: right;
+    width: 100%;
+    margin-top: 40px;
+}
+
+/* Standard Slide Titles */
+.slide-container .slide-title {
+  font-size: 36px;
+  font-weight: 700;
+  color: #333333;
+  margin-bottom: 40px;
+  padding-bottom: 15px;
+  border-bottom: 3px solid #0052CC; /* Underline accent */
+  width: 100%;
+  text-align: left;
+}
+
+/* Content Area */
+.content-area {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  justify-content: center;
+  width: 100%;
+}
+
+/* 3. LAYOUTS */
+
+/* Two Column Tiled */
+.two-column {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  width: 100%;
+  height: 100%;
+}
+
+.two-column.tiled > div {
+  background-color: #F4F5F7; /* Slight grey background */
+  padding: 30px;
+  border-radius: 8px;
+  border-left: 5px solid #0052CC;
+}
+
+.two-column.tiled h3 {
+    color: #0052CC;
+    font-size: 24px;
+    margin-bottom: 16px;
+    font-weight: 700;
+}
+
+.two-column.tiled p {
+    font-size: 18px;
+}
+
+/* Tiled Text with Icons */
+.tiled-content {
+  display: flex;
+  gap: 30px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.tile {
+  flex: 1;
+  background-color: #FFFFFF;
+  border: 1px solid #e0e0e0;
+  border-top: 5px solid #00B8D9; /* Accent Color */
+  padding: 30px;
+  border-radius: 4px;
+  text-align: left;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+
+.tile .icon {
+  font-size: 40px;
+  color: #0052CC;
+  margin-bottom: 20px;
+}
+
+.tile h3 {
+    font-size: 22px;
+    margin-bottom: 15px;
+    font-weight: 700;
+}
+
+.tile p {
+    font-size: 16px;
+    color: #555;
+}
+
+/* Timeline */
+.timeline-layout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  margin-top: 40px;
+}
+
+.timeline-layout::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background-color: #DEEBFF; /* Primary Light */
+    z-index: 0;
+    transform: translateY(-50%);
+}
+
+.timeline-item {
+    background: #fff;
+    z-index: 1;
+    text-align: center;
+    padding: 0 10px;
+    width: 30%;
+}
+
+.timeline-dot {
+    width: 60px;
+    height: 60px;
+    background-color: #0052CC;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin: 0 auto 20px;
+    border: 4px solid #fff;
+    box-shadow: 0 0 0 4px #0052CC;
+}
+
+.timeline-item h3 {
+    color: #0052CC;
+    margin-bottom: 10px;
+}
+
+/* Image Right */
+.image-wrapper {
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    height: 400px;
+}
+
+.image-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Section Title */
+.section-title-layout {
+    text-align: center;
+    background-color: #0052CC;
+    color: white;
+    width: 1280px; /* Full width override */
+    margin-left: -60px; /* Counter padding */
+    height: 720px; /* Full height */
+    margin-top: -40px; /* Counter padding */
+    margin-bottom: -40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.section-title-layout h2 {
+    color: #FFFFFF !important;
+    font-size: 56px;
+    border: none;
+    margin-bottom: 20px;
+}
+
+.section-title-layout p {
+    color: #DEEBFF !important;
+    font-size: 24px;
+}
+
+/* Highlighted Numbers */
+.highlight-numbers-layout {
+    display: flex;
+    align-items: center;
+    gap: 50px;
+}
+
+.number-big {
+    font-size: 140px;
+    font-weight: 700;
+    color: #0052CC;
+    line-height: 1;
+}
+
+.number-label {
+    font-size: 28px;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 20px;
+}
+
+/* Styled List */
+.styled-list ul {
+    list-style: none;
+    padding: 0;
+}
+
+.styled-list li {
+    background-color: #F4F5F7;
+    margin-bottom: 15px;
+    padding: 20px 30px;
+    border-radius: 4px;
+    border-left: 5px solid #00B8D9; /* Accent */
+    font-size: 22px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+}
+
+.styled-list li i {
+    margin-right: 20px;
+    color: #0052CC;
+}
+
+/* Bleed Image */
+.bleed-image-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  padding: 0;
+  width: 1280px;
+}
+
+.bleed-image-layout .content-container {
+    padding: 80px 60px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+}
+
+.bleed-image-layout .image-container {
+    height: 100%;
+    width: 100%;
+}
+
+.bleed-image-layout img.bleed-image-side {
+    width: 100%;
+    height: 100%;
+    max-height: 720px;
+    object-fit: cover;
+}
+
+/* TOGGLE & CODE VIEW STYLES */
+.toggle-btn {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 60px;
+    height: 60px;
+    background-color: #0052CC;
+    color: white;
+    border-radius: 50%;
+    border: none;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    cursor: pointer;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    transition: transform 0.2s, background-color 0.2s;
+}
+
+.toggle-btn:hover {
+    transform: scale(1.1);
+    background-color: #0747A6;
+}
+
+.code-view-container {
+    display: none; /* Hidden by default */
+    width: 1280px;
+    background-color: #172B4D; /* Dark Theme */
+    color: #DEEBFF;
+    padding: 40px;
+    border-radius: 8px;
+    font-family: 'Courier New', Courier, monospace;
+    overflow-x: auto;
+    margin: 20px 0;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    border: 1px solid #4C9AFF;
+}
+
+.code-view-container pre {
+    margin: 0;
+    white-space: pre-wrap;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* Simple Syntax Highlighting Simulation */
+.tag { color: #FF7979; }
+.attr { color: #A6C5F7; }
+.val { color: #A3EEA3; }
+.comment { color: #6B778C; font-style: italic; }
+
+    </style>
+</head>
+<body>
+
+<!-- Slide 1: Title Slide (S01) -->
+<div class="slide-container" id="slide1">
+    <div class="content-area title-layout">
+        <h1>AIスライド作成の<br>エンジニアリング</h1>
+        <p class="subtitle">「構造化」による再現性と品質の向上アプローチ</p>
+        <div class="meta-info">
+            <p>202X年X月X日</p>
+            <p>システム開発部 / 氏名</p>
+        </div>
+    </div>
+    <div class="slide-footer">
+        <span>AI Slide Engineering</span>
+        <span>1/13</span>
+    </div>
+</div>
+
+<!-- Slide 2: Agenda (S02) -->
+<div class="slide-container" id="slide2">
+    <h2 class="slide-title">本日のアジェンダ</h2>
+    <div class="content-area styled-list">
+        <ul>
+            <li><i class="fa-solid fa-triangle-exclamation"></i> 1. 現状の課題（AIスライドの限界）</li>
+            <li><i class="fa-solid fa-list-check"></i> 2. 作成プロセスの分解（着想・言語化・視覚化）</li>
+            <li><i class="fa-solid fa-layer-group"></i> 3. 視覚化フェーズの戦略（設計と実装の分離）</li>
+            <li><i class="fa-solid fa-flag-checkered"></i> 4. まとめ（Human-in-the-Loop）</li>
+        </ul>
+    </div>
+    <div class="slide-footer">
+        <span>Agenda</span>
+        <span>2/13</span>
+    </div>
+</div>
+
+<!-- Slide 3: Issues (D01) -->
+<div class="slide-container" id="slide3">
+    <h2 class="slide-title">現状の課題：AIスライドの限界</h2>
+    <p style="margin-bottom: 30px;">従来のAIスライド生成ツールは便利ですが、公式な場での利用には「3つの壁」があります。</p>
+    <div class="content-area">
+        <div class="tiled-content">
+            <div class="tile">
+                <div class="icon"><i class="fa-solid fa-copy"></i></div>
+                <h3>既視感のあるデザイン</h3>
+                <p>なんとなく「AIっぽい」独特の癖があり、企業のブランドイメージや独自性を表現しきれません。どこかで見たようなテンプレート感が出てしまいます。</p>
+            </div>
+            <div class="tile">
+                <div class="icon"><i class="fa-solid fa-dice"></i></div>
+                <h3>出力のランダム性</h3>
+                <p>いわゆる「デザインガチャ」です。毎回結果が変わり、修正が困難です。良い結果が出るまで何度も生成を繰り返す、運任せの作業になりがちです。</p>
+            </div>
+            <div class="tile">
+                <div class="icon"><i class="fa-solid fa-ban"></i></div>
+                <h3>実用レベルの壁</h3>
+                <p>社内の簡易的な共有には使えても、顧客への提案や公式発表にそのまま使える品質ではありません。結局、人間がゼロから作り直すことになります。</p>
+            </div>
+        </div>
+    </div>
+    <div class="slide-footer">
+        <span>Issues</span>
+        <span>3/13</span>
+    </div>
+</div>
+
+<!-- Slide 4: Approach (A01) -->
+<div class="slide-container" id="slide4">
+    <h2 class="slide-title">解決のアプローチ：曖昧さの排除</h2>
+    <div class="content-area">
+        <div class="two-column tiled">
+            <div style="border-left-color: #FF5630; background-color: #FFF0EB;">
+                <h3 style="color: #FF5630;"><i class="fa-solid fa-xmark"></i> Bad: 曖昧な指示</h3>
+                <p><strong>「いい感じのスライドを作って」</strong></p>
+                <p>自然言語のみの丸投げ指示では、AIの解釈に幅が出すぎてしまいます。結果として出力が不安定になり、意図しないレイアウトや構成が生成されてしまいます。</p>
+            </div>
+            <div style="border-left-color: #36B37E; background-color: #E3FCEF;">
+                <h3 style="color: #36B37E;"><i class="fa-solid fa-check"></i> Good: 構造化データ</h3>
+                <p><strong>「Markdown/YAML等で構造化して指示」</strong></p>
+                <p>エンジニアリング的アプローチです。意図をデータ構造として定義することで、自分とAIの認識を一致させます。これにより、再現性の高いアウトプットが可能になります。</p>
+            </div>
+        </div>
+    </div>
+    <div class="slide-footer">
+        <span>Approach</span>
+        <span>4/13</span>
+    </div>
+</div>
+
+<!-- Slide 5: Section 1 (S03) -->
+<div class="slide-container" id="slide5">
+    <div class="section-title-layout">
+        <h2>1. スライド作成プロセスの分解</h2>
+        <p>いきなり「作成」に入らないためのステップ論</p>
+    </div>
+    <div class="slide-footer" style="color: rgba(255,255,255,0.7); border-color: rgba(255,255,255,0.2);">
+        <span>Process Breakdown</span>
+        <span>5/13</span>
+    </div>
+</div>
+
+<!-- Slide 6: 3 Phases (B01) -->
+<div class="slide-container" id="slide6">
+    <h2 class="slide-title">作成プロセスの3フェーズ</h2>
+    <div class="content-area">
+        <div class="timeline-layout">
+            <div class="timeline-item">
+                <div class="timeline-dot"><i class="fa-regular fa-lightbulb"></i></div>
+                <h3>Phase 1: 着想</h3>
+                <p>誰に何を伝えたいか？<br>スライドの「軸」を決める。<br>断片的な情報の整理。</p>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot"><i class="fa-solid fa-pen-nib"></i></div>
+                <h3>Phase 2: 言語化</h3>
+                <p>どのようなストーリーか？<br>スライドの「脚本」を作る。<br>論理構成の組み立て。</p>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-dot"><i class="fa-solid fa-desktop"></i></div>
+                <h3>Phase 3: 視覚化</h3>
+                <p>どう見せるか？<br>実際に「スライド」にする。<br>デザインとレイアウトの実装。</p>
+            </div>
+        </div>
+    </div>
+    <div class="slide-footer">
+        <span>3 Phases</span>
+        <span>6/13</span>
+    </div>
+</div>
+
+<!-- Slide 7: Phase 1 & 2 Details (D02) -->
+<div class="slide-container" id="slide7">
+    <h2 class="slide-title">Phase 1 & 2: デザインの前の「仕込み」</h2>
+    <div class="content-area">
+        <div class="two-column">
+            <div>
+                <h3>ストーリーを100%固める</h3>
+                <p>最も重要なルールは、<strong>「デザインに入る前にストーリーを完全に固めること」</strong>です。この段階でのAI活用が品質を左右します。</p>
+                <ul style="margin-top: 20px; list-style-type: disc; padding-left: 20px;">
+                    <li style="margin-bottom: 15px;"><strong>Phase 1 (着想):</strong> AIを「壁打ち相手」として活用します。対話を通じて、ターゲットとコアメッセージ（核）を抽出します。</li>
+                    <li><strong>Phase 2 (言語化):</strong> AIを「編集者」として活用します。論理構成を組み立て、文字だけの原稿（Markdown）を完成させます。</li>
+                </ul>
+            </div>
+            <div class="image-wrapper">
+                <img src="http://googleusercontent.com/image_collection/image_retrieval/10725256322670379060" alt="Person writing notes on laptop brainstorming">
+            </div>
+        </div>
+    </div>
+    <div class="slide-footer">
+        <span>Before Design</span>
+        <span>7/13</span>
+    </div>
+</div>
+
+<!-- Slide 8: Section 2 (S03) -->
+<div class="slide-container" id="slide8">
+    <div class="section-title-layout">
+        <h2>2. 視覚化フェーズの戦略</h2>
+        <p>設計と実装の分離による品質安定化</p>
+    </div>
+    <div class="slide-footer" style="color: rgba(255,255,255,0.7); border-color: rgba(255,255,255,0.2);">
+        <span>Visualization Strategy</span>
+        <span>8/13</span>
+    </div>
+</div>
+
+<!-- Slide 9: Layers (C02) -->
+<div class="slide-container" id="slide9">
+    <h2 class="slide-title">デザインフェーズの3層構造</h2>
+    <div class="content-area">
+        <div class="two-column">
+             <div class="image-wrapper">
+                <img src="http://googleusercontent.com/image_collection/image_retrieval/8338724210286093901" alt="Pyramid structure diagram">
+            </div>
+            <div style="display: flex; flex-direction: column; justify-content: center;">
+                <div style="margin-bottom: 30px;">
+                    <h3 style="color: #0052CC; font-weight: 700;">Step 2: 実装 (Construction)</h3>
+                    <p><strong>役割: 作業者AI</strong><br>設計書通りにスライドを生成するだけの工程。創造性は不要で、正確性が求められます。</p>
+                </div>
+                <div style="margin-bottom: 30px;">
+                    <h3 style="color: #00B8D9; font-weight: 700;">Step 1: 設計 (Design)</h3>
+                    <p><strong>役割: デザイナーAI</strong><br>原稿と定義書から「スライド設計書」を作成する工程。ここで「どう見せるか」を言語化します。</p>
+                </div>
+                <div>
+                    <h3 style="color: #333; font-weight: 700;">Step 0: 定義 (Definition)</h3>
+                    <p><strong>役割: ルール・テンプレート</strong><br>トンマナ（YAML）やレイアウトパターンを事前に言語化し、資産化しておきます。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="slide-footer">
+        <span>Layered Structure</span>
+        <span>9/13</span>
+    </div>
+</div>
+
+<!-- Slide 10: Ecosystem (C01) -->
+<div class="slide-container bleed-image-layout" id="slide10">
+    <div class="content-container">
+        <h2 class="slide-title">必要なインプット</h2>
+        <p>高品質な生成には、AI（生成エンジン）を中心としたエコシステムの構築が必要です。単一のプロンプトではなく、以下の要素をインプットとして与えます。</p>
+        <ul style="margin-top: 20px; padding-left: 20px;">
+            <li><strong>原稿.md:</strong> ストーリー・論理構成</li>
+            <li><strong>デザイン定義書.yaml:</strong> トンマナ・配色・フォント</li>
+            <li><strong>レイアウト定義書.yaml:</strong> パターン・配置ルール</li>
+            <li><strong>設計書サンプル.md:</strong> AIへの出力見本（Few-shot）</li>
+        </ul>
+    </div>
+    <div class="image-container">
+        <img class="bleed-image-side" src="http://googleusercontent.com/image_collection/image_retrieval/6392831793278461124" alt="Hub and spoke network diagram">
+    </div>
+    <div class="slide-footer" style="position: absolute; bottom: 20px; left: 60px; width: calc(50% - 90px);">
+        <span>Input Ecosystem</span>
+        <span>10/13</span>
+    </div>
+</div>
+
+<!-- Slide 11: Workflow (A01) -->
+<div class="slide-container" id="slide11">
+    <h2 class="slide-title">ワークフロー：文字から視覚へ</h2>
+    <div class="content-area">
+        <div class="two-column tiled">
+            <div style="border-left-color: #00B8D9; background-color: #fff;">
+                <h3><i class="fa-solid fa-file-code"></i> スライド設計書.md</h3>
+                <p>デザイナーAIが作成した<strong>「文字ベースの設計図」</strong>です。どのページにどのレイアウトを使うか、どのテキストをどこに配置するかが詳細に記述されています。</p>
+            </div>
+            <div style="border-left-color: #0052CC; background-color: #DEEBFF; display: flex; flex-direction: column; justify-content: center;">
+                <h3><i class="fa-solid fa-image"></i> スライド（ドラフト版）</h3>
+                <p>作業者AIが生成した<strong>「視覚的な成果物」</strong>です。設計書に基づいているため、定義書通りのデザインが高い精度で適用され、手戻りが最小限になります。</p>
+            </div>
+        </div>
+    </div>
+    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 40px; color: #333; z-index: 10;">
+        <i class="fa-solid fa-arrow-right"></i>
+    </div>
+    <div class="slide-footer">
+        <span>Workflow</span>
+        <span>11/13</span>
+    </div>
+</div>
+
+<!-- Slide 12: Conclusion (E02) -->
+<div class="slide-container" id="slide12">
+    <h2 class="slide-title">Human-in-the-Loop</h2>
+    <div class="content-area">
+        <div class="highlight-numbers-layout">
+            <div>
+                <div class="number-big">70-90%</div>
+                <div class="number-label">完成度を自動生成</div>
+            </div>
+            <div style="border-left: 2px solid #e0e0e0; padding-left: 40px;">
+                <h3 style="font-size: 32px; color: #333; margin-bottom: 20px;">AIに100%は求めない</h3>
+                <p style="font-size: 24px;">残りの微調整を人間が行う「Human-in-the-Loop」により、効率と品質を両立します。0から作るのではなく、90点から100点にする作業に集中できます。</p>
+            </div>
+        </div>
+    </div>
+    <div class="slide-footer">
+        <span>Conclusion</span>
+        <span>12/13</span>
+    </div>
+</div>
+
+<!-- Slide 13: Summary (D01) -->
+<div class="slide-container" id="slide13">
+    <h2 class="slide-title">エンジニアリングアプローチの価値</h2>
+    <div class="content-area">
+        <div class="tiled-content">
+            <div class="tile">
+                <div class="icon"><i class="fa-solid fa-rotate"></i></div>
+                <h3>再現性 (Reproducibility)</h3>
+                <p>プロセスとルールを固定することで、誰がやっても一定品質を担保できます。属人性を排除し、安定したアウトプットが可能になります。</p>
+            </div>
+            <div class="tile">
+                <div class="icon"><i class="fa-solid fa-sliders"></i></div>
+                <h3>制御性 (Controllability)</h3>
+                <p>意図通りの修正が容易になり、「デザインガチャ」から脱却できます。パラメータを調整するようにデザインを制御できます。</p>
+            </div>
+            <div class="tile">
+                <div class="icon"><i class="fa-solid fa-box-archive"></i></div>
+                <h3>資産化 (Asset)</h3>
+                <p>定義書やテンプレートは使い回せる「資産」となります。組織全体でのデザイン統一や、生産性の向上に寄与します。</p>
+            </div>
+        </div>
+    </div>
+    <div class="slide-footer">
+        <span>Summary</span>
+        <span>13/13</span>
+    </div>
+</div>
+
+<!-- Hidden Code View -->
+<div id="code-viewer" class="code-view-container">
+    <h3 style="color: #fff; border-bottom: 1px solid #4C9AFF; padding-bottom: 10px; margin-bottom: 20px;">Source Code View</h3>
+    <pre><code id="source-code-content"></code></pre>
+</div>
+
+<!-- Toggle Button -->
+<button id="view-toggle" class="toggle-btn" title="Toggle Code/Slide View">
+    <i class="fa-solid fa-code"></i>
+</button>
+
+<script>
+    const toggleBtn = document.getElementById('view-toggle');
+    const codeViewer = document.getElementById('code-viewer');
+    const sourceContent = document.getElementById('source-code-content');
+    const slides = document.querySelectorAll('.slide-container');
+    let isCodeView = false;
+
+    // Formats HTML with indentation
+    function formatHTML(html) {
+        let formatted = '';
+        let indent = '';
+        html.split(/>\s*</).forEach(function(element) {
+            if (element.match( /^\/\w/ )) {
+                indent = indent.substring(2);
+            }
+
+            formatted += indent + '<' + element + '>\r\n';
+
+            if (element.match( /^<?\w[^>]*[^\/]$/ ) && !element.startsWith("input")  && !element.startsWith("img") && !element.startsWith("br")) {
+                indent += '  ';
+            }
+        });
+        return formatted.substring(1, formatted.length-3);
+    }
+
+    // Escape HTML for display
+    function escapeHTML(str) {
+        return str
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    // Simple Syntax Highlighting (Regex based)
+    function highlightHTML(html) {
+        let escaped = escapeHTML(html);
+        return escaped
+            .replace(/(&lt;\/?)(\w+)(.*?)(&gt;)/g, '<span class="tag">$1$2</span>$3<span class="tag">$4</span>')
+            .replace(/([a-z-]+)=(&quot;.*?&quot;)/g, '<span class="attr">$1</span>=<span class="val">$2</span>');
+    }
+
+    toggleBtn.addEventListener('click', () => {
+        isCodeView = !isCodeView;
+
+        if (isCodeView) {
+            // Switch to Code View
+            let allSlidesHTML = "";
+            slides.forEach(slide => {
+                allSlidesHTML += `<!-- Slide: ${slide.querySelector('h1, h2').innerText.replace(/\n/g, ' ')} -->\n`;
+                allSlidesHTML += slide.outerHTML + "\n\n";
+            });
+
+            // Format and Set content
+            // We use a simple format strategy here for display purposes
+            sourceContent.innerHTML = highlightHTML(formatHTML(allSlidesHTML));
+            
+            // Hide slides, show code
+            slides.forEach(s => s.style.display = 'none');
+            codeViewer.style.display = 'block';
+            toggleBtn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+            toggleBtn.style.backgroundColor = '#36B37E'; // Green for preview mode
+            window.scrollTo(0,0);
+        } else {
+            // Switch back to Slide View
+            slides.forEach(s => s.style.display = 'flex');
+            codeViewer.style.display = 'none';
+            toggleBtn.innerHTML = '<i class="fa-solid fa-code"></i>';
+            toggleBtn.style.backgroundColor = '#0052CC'; // Blue for code mode
+        }
+    });
+</script>
+
+</body>
+</html>
